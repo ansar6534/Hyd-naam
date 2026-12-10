@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -5,14 +6,13 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/ansar6534/Hyd-naam.git'
+                checkout scm
             }
         }
 
         stage('Install Dependencies') {
             steps {
-                sh 'npm install'
+                sh 'npm ci'
             }
         }
 
@@ -22,7 +22,10 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
+        stage('Deploy to Production') {
+            when {
+                branch 'main'
+            }
             steps {
                 sh '''
                     cp -r dist/. /var/www/hyderabad-naan/
@@ -31,3 +34,4 @@ pipeline {
         }
     }
 }
+
