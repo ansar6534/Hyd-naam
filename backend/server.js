@@ -31,6 +31,23 @@ app.get('/api/health', async (req, res) => {
 });
 
 // Save customer booking
+// Get all customer bookings for Admin
+app.get('/api/bookings', async (req, res) => {
+    try {
+        const result = await pool.query(
+            `SELECT booking_id, customer_name, phone, quantity
+             FROM bookings
+             ORDER BY booking_id DESC`
+        );
+
+        res.json(result.rows);
+    } catch (error) {
+        console.error(error.message);
+        res.status(500).json({
+            error: 'Unable to fetch bookings'
+        });
+    }
+});
 app.post('/api/bookings', async (req, res) => {
     const { customer_name, phone, quantity } = req.body;
 
