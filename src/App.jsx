@@ -22,38 +22,42 @@ function App() {
     })
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
+    setMessage('Submitting your booking...')
 
-    const newBooking = {
-      ...booking,
-      id: Date.now(),
-     status: 'Pending',
-price: 18,
-paidAmount: 0
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          customer_name: booking.name,
+          phone: booking.mobile,
+          quantity: Number(booking.quantity)
+        })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Booking failed')
+      }
+
+      setMessage(
+        `Thank you ${booking.name}! Your booking for ${booking.quantity} Naan Ki Rotis has been received. Booking ID: ${data.booking.booking_id}`
+      )
+
+      setBooking({
+        name: '',
+        mobile: '',
+        quantity: '',
+        date: ''
+      })
+    } catch (error) {
+      setMessage(error.message)
     }
-
-    const oldBookings = JSON.parse(
-      localStorage.getItem('naamBookings') || '[]'
-    )
-
-    oldBookings.push(newBooking)
-
-    localStorage.setItem(
-      'naamBookings',
-      JSON.stringify(oldBookings)
-    )
-
-    setMessage(
-      `Thank you ${booking.name}! Your booking for ${booking.quantity} Naan Ki Rotis has been received.`
-    )
-
-    setBooking({
-      name: '',
-      mobile: '',
-      quantity: '',
-      date: ''
-    })
   }
 
   if (showAdmin) {
@@ -79,10 +83,15 @@ paidAmount: 0
           <a href="#about">About</a>
           <a href="#process">Making</a>
           <a href="#booking">Booking</a>
-          <a href="#admin" onClick={(e) => {
-            e.preventDefault()
-            setShowAdmin(true)
-          }}>Admin</a>
+          <a
+            href="#admin"
+            onClick={(e) => {
+              e.preventDefault()
+              setShowAdmin(true)
+            }}
+          >
+            Admin
+          </a>
         </nav>
       </header>
 
@@ -94,60 +103,70 @@ paidAmount: 0
             Handmade with care and freshly cooked in a traditional bhatti.
             Taste the tradition of Hyderabad.
           </p>
-          <a className="booking-btn" href="#booking">
-            Book Your Roti
+          <a href="#booking" className="hero-button">
+            Book Your Naan Ki Roti
           </a>
         </div>
 
-        <img src="/naam-roti.avif" alt="Hyderabad Naan Ki Roti" />
+        <img
+          src="/images/naan-fresh-batch.webp"
+          alt="Freshly prepared Naan Ki Roti"
+          fetchPriority="high"
+        />
       </section>
-      <section className="gallery">
-        <h2>Our Special Naan Ki Roti</h2>
-        <p>Freshly handmade with traditional taste.</p>
 
-        <div className="gallery-grid">
-          <div className="gallery-item">
-            <img src="/images/naam-roti.jpg" alt="Naan Ki Roti" />
-            <h3>Fresh Naan Ki Roti</h3>
-          </div>
-
-          <div className="gallery-item">
-            <img src="/images/handmade.jpg" alt="Handmade preparation" />
-            <h3>Handmade Preparation</h3>
-          </div>
-
-          <div className="gallery-item">
-            <img src="/images/bhatti.jpg" alt="Traditional bhatti" />
-            <h3>Traditional Bhatti</h3>
-          </div>
-        </div>
-      </section>
       <section className="about" id="about">
-        <h2>Our Special Naan Ki Roti</h2>
+        <h2>About Hyderabad Naan</h2>
         <p>
-          Freshly prepared by hand, traditionally cooked in bhatti
-          and served hot to our customers.
+          We prepare fresh, handmade Naan Ki Roti using traditional methods
+          and cook it in a hot bhatti.
         </p>
       </section>
 
       <section className="process" id="process">
         <h2>Our Making Process</h2>
-        <div className="process-grid">
-          <div>01. Handmade Preparation</div>
-          <div>02. Traditional Bhatti</div>
-          <div>03. Fresh & Hot Serving</div>
+        <p className="section-description">
+          Freshly prepared with care, quality ingredients and traditional methods.
+        </p>
+
+        <div className="gallery-grid">
+          <div className="gallery-item">
+            <img
+              src="/images/naan-stack-making.webp"
+              alt="Handmade Naan Ki Roti preparation"
+              loading="lazy"
+            />
+            <h3>Handmade with Care</h3>
+          </div>
+
+          <div className="gallery-item">
+            <img
+              src="/images/naan-closeup.webp"
+              alt="Close-up of fresh Naan Ki Roti"
+              loading="lazy"
+            />
+            <h3>Fresh Naan Ki Roti</h3>
+          </div>
+
+          <div className="gallery-item">
+            <img
+              src="/images/naan-basket.webp"
+              alt="Fresh Naan Ki Roti in a basket"
+              loading="lazy"
+            />
+            <h3>Made Fresh Every Day</h3>
+          </div>
         </div>
       </section>
 
       <section className="booking" id="booking">
         <h2>Book Your Naan Ki Roti</h2>
-        <p>Fill in your details to place a demo booking.</p>
 
-        <form className="booking-form" onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit}>
           <input
             type="text"
             name="name"
-            placeholder="Customer Name"
+            placeholder="Your Name"
             value={booking.name}
             onChange={handleChange}
             required
@@ -159,15 +178,13 @@ paidAmount: 0
             placeholder="Mobile Number"
             value={booking.mobile}
             onChange={handleChange}
-            pattern="[0-9]{10}"
-            title="Enter a 10-digit mobile number"
             required
           />
 
           <input
             type="number"
             name="quantity"
-            placeholder="Roti Quantity"
+            placeholder="Quantity of Rotis"
             min="1"
             value={booking.quantity}
             onChange={handleChange}
@@ -179,20 +196,16 @@ paidAmount: 0
             name="date"
             value={booking.date}
             onChange={handleChange}
-            min={new Date().toISOString().split('T')[0]}
-            required
           />
 
-          <button type="submit" className="booking-btn">
-            Submit Booking
-          </button>
+          <button type="submit">Submit Booking</button>
         </form>
 
-        {message && <h3 className="success-message">{message}</h3>}
+        {message && <p className="booking-message">{message}</p>}
       </section>
 
       <footer>
-        <p>© 2026 Hyderabad Naan | Fresh Handmade Naan Ki Roti</p>
+        <p>© Hyderabad Naan - Fresh Handmade Naan Ki Roti</p>
       </footer>
     </div>
   )
